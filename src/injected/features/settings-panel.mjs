@@ -180,7 +180,7 @@ export function createSettingsPanelController({ doc, win, dom, compressWallpaper
           (v) => onUpdate({ snowDensity: v }), onPreviewSnowDensity
         ),
         dom.el('div', { className: 'ccp-row' }, [
-          rowLabel(controlId('snowbank'), '雪面', '新聊天随机生成薄雪。输入时只融掉后来堆积的雪，宠物脚下的雪会被压低。'),
+          rowLabel(controlId('snowbank'), '雪面', '雪在雪花的落点附近堆积。输入时只融掉后来堆积的雪。'),
           dom.el('button', { id: controlId('clear-snow'), type: 'button', className: 'ccp-btn', onClick: onClearSnowbank }, '清理积雪'),
         ]),
         dom.el('div', { className: 'ccp-row' }, [

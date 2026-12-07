@@ -104,6 +104,8 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     12 + 1.5 * (1 + Math.sin((i + 1) * 0.4)) + ((i * 7) % 11) * 0.1), 0];
   const bareSnow = snowDepthLimits.map(() => 0);
   const snowGrowthDuration = 60 * 60 * 1000;
+  const snowImpactWeights = [0.06, 0.22, 0.44, 0.22, 0.06];
+  const maxSnowImpact = 1.4;
   const snowNow = () => win.performance?.now() ?? Date.now();
   const snowClocks = new Map();
   let snowChat = null;
@@ -789,6 +791,9 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     if (chat !== null && !snowClocks.has(chat)) snowClocks.set(chat, { elapsed: 0, startedAt: null });
     if (chat !== previousChat || previousStart !== snowClocks.get(chat)?.startedAt) {
       stopSnowGrowth();
+      const clock = snowClocks.get(chat);
+      const elapsed = elapsedSnowfall(clock);
+      if (clock && (chat !== previousChat || elapsed === snowGrowthDuration)) replaySnowLandings(clock, elapsed);
       if (winterScene) renderSnowbank(winterScene);
     }
     scheduleSnowGrowth();
@@ -1012,8 +1017,13 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     if (remaining <= 0) return;
     snowGrowthTimer = win.setTimeout?.(() => {
       snowGrowthTimer = null;
-      const elapsed = elapsedSnowfall();
-      if (winterScene) renderSnowbank(winterScene, elapsed);
+      const clock = snowClocks.get(snowChat);
+      const elapsed = elapsedSnowfall(clock);
+      // A hidden or reduced-motion renderer may have no animation events to spend the snow budget.
+      if (clock && (elapsed === snowGrowthDuration || elapsed - (clock.snow?.lastLanding ?? 0) > 10_000)) {
+        replaySnowLandings(clock, elapsed);
+        if (winterScene) renderSnowbank(winterScene);
+      }
       scheduleSnowGrowth(elapsed);
     }, Math.min(30_000, Math.ceil(remaining))) ?? null;
   }
@@ -1033,7 +1043,65 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     });
   }
 
-  function renderSnowbank(scene, elapsed = elapsedSnowfall()) {
+  function snowpack(clock) {
+    const base = clock.base ??= createThinSnow();
+    return clock.snow ??= {
+      depths: base.slice(),
+      capacity: snowDepthLimits.reduce((total, limit, i) => total + limit - base[i], 0),
+      deposited: 0,
+      lastLanding: 0,
+      nextLanding: Math.floor(Math.random() * (snowDepthLimits.length - 2)),
+    };
+  }
+
+  function nextSnowLanding(bank, preferred) {
+    const last = snowDepthLimits.length - 2;
+    for (let distance = 0; distance < last; distance++) {
+      const left = preferred - distance;
+      const right = preferred + distance;
+      if (left >= 1 && snowDepthLimits[left] - bank.depths[left] > 0.0001) return left;
+      if (right <= last && snowDepthLimits[right] - bank.depths[right] > 0.0001) return right;
+    }
+    return preferred;
+  }
+
+  function snowLandingIndex(left, drift, width) {
+    const index = Math.round((left + drift / (width || 1)) * (snowDepthLimits.length - 1));
+    return Math.max(1, Math.min(snowDepthLimits.length - 2, index));
+  }
+
+  function depositSnow(bank, landing, amount) {
+    let deposited = 0;
+    for (let offset = -2; offset <= 2; offset++) {
+      const index = landing + offset;
+      if (index < 1 || index >= snowDepthLimits.length - 1) continue;
+      const depth = Math.min(amount * snowImpactWeights[offset + 2], snowDepthLimits[index] - bank.depths[index]);
+      bank.depths[index] += depth;
+      deposited += depth;
+    }
+    bank.deposited += deposited;
+    return deposited;
+  }
+
+  function replaySnowLandings(clock, elapsed) {
+    if (elapsed <= 0) return;
+    const bank = snowpack(clock);
+    if (elapsed === snowGrowthDuration) {
+      bank.depths = snowDepthLimits.slice();
+      bank.deposited = bank.capacity;
+      return;
+    }
+    const budget = bank.capacity * elapsed / snowGrowthDuration;
+    const landingCount = snowDepthLimits.length - 2;
+    while (budget - bank.deposited > 0.0001) {
+      const landing = nextSnowLanding(bank, 1 + bank.nextLanding);
+      bank.nextLanding = (bank.nextLanding + 17) % landingCount;
+      const added = depositSnow(bank, landing, Math.min(maxSnowImpact, budget - bank.deposited));
+      if (added === 0) break;
+    }
+  }
+
+  function renderSnowbank(scene) {
     const ledge = scene.getBoundingClientRect();
     const snowLine = ledge.bottom - 6;
     const restingPaw = ledge.bottom + 2;
@@ -1045,17 +1113,15 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
         contact: Math.max(0, Math.min(1, (bounds.bottom - snowLine) / (restingPaw - snowLine))),
       };
     }).filter(pet => pet.halfWidth > 0 && pet.contact > 0) : [];
-    const progress = Math.min(1, elapsed / snowGrowthDuration);
     const clock = snowClocks.get(snowChat);
-    const base = clock ? (clock.base ??= createThinSnow()) : bareSnow;
-    snowSurface = snowDepthLimits.map((fullDepth, i) => {
+    const depths = clock ? snowpack(clock).depths : bareSnow;
+    snowSurface = depths.map((depth, i) => {
       const point = i / (snowDepthLimits.length - 1) * ledge.width;
       let pressure = 0;
       for (const { center, halfWidth, contact } of pets) {
         const distance = Math.max(0, Math.abs(point - center) - halfWidth / 2);
         pressure = Math.max(pressure, contact * (1 - distance / (halfWidth / 2 + 6)));
       }
-      const depth = base[i] + (fullDepth - base[i]) * progress;
       return depth * (1 - 0.74 * pressure);
     });
     const crossSection = snowSurface.map((depth, i) =>
@@ -1089,11 +1155,12 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     if (clock) {
       clock.elapsed = 0;
       if (clock.startedAt !== null) clock.startedAt = snowNow();
+      clock.snow = null;
     }
     stopSnowGrowth();
     scheduleSnowGrowth();
     if (!winterScene) return;
-    renderSnowbank(winterScene, 0);
+    renderSnowbank(winterScene);
     for (const flake of winterScene.querySelectorAll('.ccp-snowflake')) {
       flake.style.setProperty('--ccp-flake-depth', '0px');
     }
@@ -1126,8 +1193,9 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     for (let i = layer.children.length; i < flakeCount; i++) {
       const duration = 4.6 + ((i * 7) % 17) * 0.24;
       const drift = ((i * 11) % 37) - 18;
-      const spread = 0.38197;
-      let position = (i * spread + 0.11) % 1;
+      let position = (i * 0.38197 + 0.11) % 1;
+      let flightLeft;
+      let flightDrift;
       const flake = dom.el('span', { className: 'ccp-snowflake' });
       flake.style.animationDuration = duration + 's';
       flake.style.animationDelay = (-duration * ((i * 0.618 + 0.23) % 1)).toFixed(2) + 's';
@@ -1135,18 +1203,41 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
       flake.style.setProperty('--ccp-flake-rest', (8 + (i * 17) % 50) + 'px');
 
       function aimFlake() {
-        const left = 0.04 + position * 0.92;
+        let left = 0.04 + position * 0.92;
         const width = layer.clientWidth || 0;
-        const travel = Math.max(-left * width, Math.min((1 - left) * width, drift));
-        const landing = left + travel / (width || 1);
-        const landingIndex = Math.round(landing * (snowSurface.length - 1));
+        let travel = Math.max(-left * width, Math.min((1 - left) * width, drift));
+        let landingIndex = snowLandingIndex(left, travel, width);
+        const clock = snowClocks.get(snowChat);
+        if (width > 0 && clock?.startedAt != null && elapsedSnowfall(clock) < snowGrowthDuration) {
+          const landing = nextSnowLanding(snowpack(clock), landingIndex);
+          if (landing !== landingIndex) {
+            landingIndex = landing;
+            const endpoint = landing / (snowDepthLimits.length - 1) * width;
+            const start = Math.max(0, Math.min(width, endpoint - drift));
+            travel = endpoint - start;
+            left = start / width;
+          }
+        }
+        flightLeft = left;
+        flightDrift = travel;
         flake.style.left = (left * 100).toFixed(2) + '%';
         flake.style.setProperty('--ccp-flake-drift', travel.toFixed(2) + 'px');
         flake.style.setProperty('--ccp-flake-depth', snowSurface[landingIndex].toFixed(2) + 'px');
       }
 
       flake.addEventListener('animationiteration', () => {
-        position = (position + spread) % 1;
+        const clock = snowClocks.get(snowChat);
+        if (scene === winterScene && !doc.hidden && clock?.startedAt != null) {
+          const bank = snowpack(clock);
+          const elapsed = elapsedSnowfall(clock);
+          const budget = bank.capacity * elapsed / snowGrowthDuration - bank.deposited;
+          bank.lastLanding = elapsed;
+          const landing = snowLandingIndex(flightLeft, flightDrift, layer.clientWidth);
+          if (budget > 0.0001 && depositSnow(bank, landing, Math.min(maxSnowImpact, budget)) > 0) {
+            scheduleSnowbank();
+          }
+        }
+        position = Math.random();
         aimFlake();
       });
       aimFlake();
