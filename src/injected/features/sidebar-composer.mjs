@@ -1091,7 +1091,7 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
   function updateSnowfall() {
     const scene = winterScene;
     if (!scene) return;
-    const flakeCount = winterHost.hasAttribute('data-ccp-working') ? Math.ceil(snowDensity() * 0.3) : 0;
+    const flakeCount = scene.hasAttribute('data-winter-enabled') ? Math.ceil(snowDensity() * 0.3) : 0;
     let layer = scene.querySelector('.ccp-winter-snowfall');
     if (!flakeCount) {
       layer?.remove();

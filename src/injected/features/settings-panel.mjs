@@ -171,11 +171,11 @@ export function createSettingsPanelController({ doc, win, dom, compressWallpaper
         ),
       ]),
       card('雪景与宠物', [
-        rowSwitch('winter', '雪夜输入栏', '运行任务时顶部飘雪，边框亮起流光。', settings.composerGlow, (v) =>
+        rowSwitch('winter', '雪夜输入栏', '顶部持续飘雪，运行任务时边框亮起流光。', settings.composerGlow, (v) =>
           onUpdate({ composerGlow: v })
         ),
         rowSlider(
-          'snow', '降雪量', '每个聊天累计运行任务 1 小时堆满。设为 0 时暂停堆积。',
+          'snow', '降雪量', '每个聊天累计运行任务 1 小时堆满。设为 0 时停止飘雪并暂停堆积。',
           0, 100, 1, settings.snowDensity ?? 50, (v) => v + '%',
           (v) => onUpdate({ snowDensity: v }), onPreviewSnowDensity
         ),

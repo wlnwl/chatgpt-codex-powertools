@@ -309,13 +309,19 @@ test('assembled script boots, mounts Obsidian Prism UI, features, updates, and d
   assert.equal(doc.querySelector('.ccp-prompts-bar'), null, 'Desktop prompts no longer add an above-composer row');
   assert.equal(doc.querySelector('.ccp-sidebar-filter'), null, 'Codex keeps the native sidebar without a top filter');
   assert.equal(doc.documentElement.getAttribute('data-ccp-sidebar-compact'), '1');
-  assert.equal(composer.querySelectorAll('.ccp-snowflake').length, 0, 'Idle composer has no snowfall');
+  const idleFlakes = composer.querySelectorAll('.ccp-snowflake');
+  assert.equal(idleFlakes.length, 15, 'Idle composer has snowfall');
   const stopButton = doc.createElement('button');
   stopButton.setAttribute('data-testid', 'stop-button');
   composer.appendChild(stopButton);
   win.__ccpApplySettings(win.__ccpRuntimeController.getSettings());
   assert.equal(composer.querySelectorAll('.ccp-snowflake').length, 15);
   assert.equal(composer.getAttribute('data-ccp-working'), '1');
+  assert.equal(composer.querySelector('.ccp-snowflake'), idleFlakes[0], 'Task start preserves existing flakes');
+  stopButton.remove();
+  win.__ccpApplySettings(win.__ccpRuntimeController.getSettings());
+  assert.equal(composer.hasAttribute('data-ccp-working'), false);
+  assert.equal(composer.querySelector('.ccp-snowflake'), idleFlakes[0], 'Task completion preserves existing flakes');
 
   // Test toggling code collapse bar
   doc.querySelector('.ccp-code-toggle').click();
