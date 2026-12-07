@@ -1,0 +1,394 @@
+{
+  "notice": "Adapted from Obsidian Prism by RMvdesi and upstream contributors. Sprite grid conversion documented 2026-12-07. GPL-3.0-only. See powertools-cat-NOTICE.md.",
+  "width": 16,
+  "height": 11,
+  "palette": {
+    "A": "#735eb5",
+    "B": "#947fd6",
+    "C": "#141413"
+  },
+  "frames": {
+    "idle": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBCBBBBBBCBB.A",
+      "..BBCBBBBBBCBB.B",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "blink": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB.A",
+      "..BAABBBBBBAAB.B",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "happy": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "B.BBBBBBBBBBBB.B",
+      "B.BBCBBBBBBCBBBB",
+      "..BCBCBBBBCBCBBB",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "love": [
+      "................",
+      "..B..........B..",
+      "..BBBBBBBBBBBB..",
+      "B.BBBBBBBBBBBB.B",
+      "B.BBCBBBBBBCBB.B",
+      "..BCBCBBBBCBCB.B",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "startled": [
+      "BBB..........BBB",
+      "BBBB........BBBB",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB.B",
+      "..BCCBBBBBBCCBBB",
+      "..BCCBBBBBBCCBBB",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "dizzy": [
+      "................",
+      "BB............BB",
+      "BBBBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "..BBCBBBBBBCBB..",
+      "..BBBCBBBBCBBBBB",
+      "..BBCBBBBBBCBB.B",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBB..",
+      "....B.B..B.B....",
+      "....B.B..B.B...."
+    ],
+    "look-left": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BCBBBBBBCBBB.A",
+      "..BCBBBBBBCBBB.B",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "look-right": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBCBBBBBBCB.A",
+      "..BBBCBBBBBBCB.B",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "blink-half": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB.A",
+      "..BBCBBBBBBCBB.B",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "idle-tail": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBCBBBBBBCBB.B",
+      "..BBCBBBBBBCBB.B",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "idle-breath": [
+      "................",
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBCBBBBBBCBB.A",
+      "..BBCBBBBBBCBB.B",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B..."
+    ],
+    "idle-tail-blink-closed": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB.B",
+      "..BAABBBBBBAAB.B",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "idle-tail-blink-half": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB.B",
+      "..BBCBBBBBBCBB.B",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "idle-tail-ear-l": [
+      ".............B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBCBBBBBBCBB.B",
+      "..BBCBBBBBBCBB.B",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "idle-ear-r": [
+      "..B.............",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBCBBBBBBCBB.A",
+      "..BBCBBBBBBCBB.B",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "idle-tail-glance": [
+      "..B..........B..",
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBBCBBBBBBCB.B",
+      "..BBBCBBBBBBCB.B",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "...B.B....B.B...",
+      "...B.B....B.B..."
+    ],
+    "flight-1": [
+      "................",
+      "BB............BB",
+      "BBBBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB.B",
+      "..BCCBBBBBBCCBBB",
+      "..BCCBBBBBBCCBBB",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "..B...B..B...B..",
+      "..B..........B.."
+    ],
+    "flight-3": [
+      "................",
+      "BB............BB",
+      "BBBBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB.B",
+      "..BCCBBBBBBCCBBB",
+      "..BCCBBBBBBCCBBB",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBBB.",
+      "..BBBBBBBBBBBB..",
+      "....B.B..B.B....",
+      "......B..B......"
+    ],
+    "landing-flat": [
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "..............BB",
+      "...............B",
+      ".B............BB",
+      "..AAAAAAAAAAAA..",
+      "..BBCCBBBBCCBB..",
+      "..BBBBBBBBBBBB.."
+    ],
+    "dizzy-1": [
+      "................",
+      "BB............BB",
+      "BBBBBBBBBBBBBBBB",
+      "..BBBBBBBBBBBB..",
+      "..BBBBBBBBBBBB..",
+      "..BBCBBBBBBCBBBB",
+      "..BBBBBBBBBBBB.B",
+      "..BBBBBBBBBBBBAB",
+      "..BBBBBBBBBBBB..",
+      "....B.B..B.B....",
+      "....B.B..B.B...."
+    ]
+  },
+  "clips": {
+    "idle": {
+      "frames": [
+        "idle",
+        "idle",
+        "idle",
+        "idle-tail",
+        "idle-tail",
+        "idle-tail",
+        "idle",
+        "idle",
+        "idle",
+        "idle-tail",
+        "idle-tail",
+        "idle-tail",
+        "idle-breath",
+        "idle-breath",
+        "idle",
+        "idle-tail",
+        "idle-tail",
+        "idle-tail",
+        "idle",
+        "idle",
+        "blink-half",
+        "idle-tail-blink-closed",
+        "idle-tail-blink-half",
+        "idle-tail",
+        "idle",
+        "idle",
+        "idle",
+        "idle-tail",
+        "idle-tail",
+        "idle-tail-ear-l",
+        "idle",
+        "idle-ear-r",
+        "idle",
+        "idle-tail",
+        "idle-tail-glance",
+        "idle-tail-glance",
+        "look-right",
+        "look-right",
+        "idle",
+        "idle-tail",
+        "idle-tail",
+        "idle-tail"
+      ],
+      "frameMs": 100,
+      "loop": true
+    },
+    "blink": {
+      "frames": [
+        "blink-half",
+        "blink",
+        "blink-half"
+      ],
+      "frameMs": 100
+    },
+    "happy": {
+      "frames": [
+        "happy",
+        "love",
+        "happy",
+        "love",
+        "happy",
+        "love",
+        "happy"
+      ],
+      "frameMs": 100
+    },
+    "love": {
+      "frames": [
+        "love",
+        "happy",
+        "love",
+        "happy",
+        "love",
+        "happy",
+        "love",
+        "happy"
+      ],
+      "frameMs": 100
+    },
+    "startled": {
+      "frames": [
+        "startled",
+        "startled",
+        "flight-1",
+        "flight-3",
+        "flight-1",
+        "flight-3"
+      ],
+      "frameMs": 100
+    },
+    "flight": {
+      "frames": [
+        "flight-1",
+        "flight-3"
+      ],
+      "frameMs": 100,
+      "loop": true
+    },
+    "dizzy": {
+      "frames": [
+        "dizzy",
+        "dizzy-1",
+        "dizzy",
+        "dizzy-1",
+        "dizzy",
+        "dizzy-1",
+        "dizzy"
+      ],
+      "frameMs": 100
+    },
+    "landing": {
+      "frames": [
+        "landing-flat",
+        "landing-flat",
+        "idle"
+      ],
+      "frameMs": 100
+    }
+  }
+}
