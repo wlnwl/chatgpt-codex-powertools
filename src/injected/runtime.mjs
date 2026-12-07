@@ -240,6 +240,8 @@ export function bootPowertools({ win = window, doc = document, initialSettings =
               !target.closest?.('[data-ccp-winter-host="1"]')) continue;
           if ((m.attributeName === 'aria-current' || m.attributeName === 'data-sidebar-indicator') &&
               !target.hasAttribute?.('data-app-action-sidebar-thread-id')) continue;
+          // Background task completion must stop the clock even when animation frames are suspended.
+          if (doc.hidden) sidebarComposerCtrl.updateWinterActivity();
           scheduleRefresh();
           break;
         }

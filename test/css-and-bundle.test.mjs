@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import packageMetadata from '../package.json' with { type: 'json' };
 import { DEFAULT_SETTINGS, saveSettings } from '../src/config.mjs';
 import { buildChromeExtension } from '../src/extension-builder.mjs';
 import { assembleInjectedScript } from '../src/injected/assembler.mjs';
@@ -65,6 +66,7 @@ test('buildChromeExtension emits valid MV3 manifest and content script', () => {
     assert.ok(existsSync(join(dir, 'popup.html')));
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     assert.equal(manifest.manifest_version, 3);
+    assert.equal(manifest.version, packageMetadata.version);
     assert.ok(manifest.host_permissions.includes('https://chatgpt.com/*'));
     const content = readFileSync(join(dir, 'content.js'), 'utf8');
     assert.doesNotThrow(() => new Function(content));

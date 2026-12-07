@@ -171,16 +171,16 @@ export function createSettingsPanelController({ doc, win, dom, compressWallpaper
         ),
       ]),
       card('雪景与宠物', [
-        rowSwitch('winter', '雪夜输入栏', '顶部飘雪，工作时边框亮起流光。', settings.composerGlow, (v) =>
+        rowSwitch('winter', '雪夜输入栏', '运行任务时顶部飘雪，边框亮起流光。', settings.composerGlow, (v) =>
           onUpdate({ composerGlow: v })
         ),
         rowSlider(
-          'snow', '降雪量', '累计飘雪 8 小时后积雪达到上限。设为 0 时暂停并保留积雪。',
+          'snow', '降雪量', '每个聊天累计运行任务 1 小时堆满。设为 0 时暂停堆积。',
           0, 100, 1, settings.snowDensity ?? 50, (v) => v + '%',
           (v) => onUpdate({ snowDensity: v }), onPreviewSnowDensity
         ),
         dom.el('div', { className: 'ccp-row' }, [
-          rowLabel(controlId('snowbank'), '雪面', '宠物脚下的雪会被压低。'),
+          rowLabel(controlId('snowbank'), '雪面', '输入时积雪会融化，宠物脚下的雪会被压低。'),
           dom.el('button', { id: controlId('clear-snow'), type: 'button', className: 'ccp-btn', onClick: onClearSnowbank }, '清理积雪'),
         ]),
         dom.el('div', { className: 'ccp-row' }, [

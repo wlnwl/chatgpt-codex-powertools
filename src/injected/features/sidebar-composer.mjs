@@ -97,18 +97,18 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
   let promptIndex = 0;
   let promptQuery = null;
   let promptComposing = false;
+  let winterComposer = null;
   let winterHost = null;
   let winterScene = null;
-  const initialSnowDepths = [0, ...Array.from({ length: 39 }, (_, i) => 2.5 + ((i * 7) % 11) * 0.2), 0];
-  const snowDepthLimits = initialSnowDepths.map((depth, i) =>
-    depth ? 12 + 1.5 * (1 + Math.sin(i * 0.4)) + (depth - 2.5) * 0.5 : 0);
-  const snowGrowthDuration = 8 * 60 * 60 * 1000;
+  const snowDepthLimits = [0, ...Array.from({ length: 39 }, (_, i) =>
+    12 + 1.5 * (1 + Math.sin((i + 1) * 0.4)) + ((i * 7) % 11) * 0.1), 0];
+  const snowGrowthDuration = 60 * 60 * 1000;
   const snowNow = () => win.performance?.now() ?? Date.now();
-  let snowDepthAtStart = initialSnowDepths;
-  let elapsedSnowBeforePause = 0;
-  let snowfallStartedAt = null;
+  const snowClocks = new Map();
+  let snowChat = null;
   let snowGrowthTimer = null;
-  let snowSurface = initialSnowDepths;
+  let snowMeltTimer = null;
+  let snowSurface = snowDepthLimits.map(() => 0);
   let snowFrame = null;
   let winterResize = null;
   let setWinterSceneEnabled = null;
@@ -377,6 +377,21 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
       if (query === null) closePromptPalette();
       else if (query !== promptQuery) showPromptPalette(query);
     });
+  }
+
+  function onComposerInput(event) {
+    if (winterScene?.hasAttribute('data-winter-enabled') && event.inputType?.startsWith('insert') &&
+        resolveComposerEditor(winterComposer)?.contains(event.target)) {
+      const scene = winterScene;
+      scene.setAttribute('data-ccp-snow-melting', '1');
+      clearSnowbank();
+      if (snowMeltTimer !== null) win.clearTimeout?.(snowMeltTimer);
+      snowMeltTimer = win.setTimeout?.(() => {
+        snowMeltTimer = null;
+        scene.removeAttribute('data-ccp-snow-melting');
+      }, 550) ?? null;
+    }
+    onPromptInput(event);
   }
 
   function onPromptComposition(event) {
@@ -728,23 +743,60 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
   }
 
   function updateWinterActivity() {
-    if (!winterHost?.hasAttribute('data-ccp-winter-host')) return;
-    const stopButton = winterHost.querySelector(
+    const row = '[data-app-action-sidebar-thread-id]';
+    const threadKey = (id) => id?.replace(/^local:/, '');
+    const workingRows = doc.querySelectorAll(row +
+      ':is([data-sidebar-indicator="working"], :not([data-sidebar-indicator]):has([data-loading-indicator].motion-safe\\:animate-spin))');
+    const workingChats = new Set([...workingRows].map(node => threadKey(node.getAttribute('data-app-action-sidebar-thread-id'))).filter(Boolean));
+    const composer = winterComposer?.isConnected &&
+      !winterComposer.closest('[data-app-shell-active-page="false"], [hidden], [inert], [aria-hidden="true"]') ? winterComposer : null;
+    const inConversation = composer?.closest('[data-thread-find-composer]') &&
+      !composer.closest('[data-rail-home-surface="home"]') && composer.getAttribute('data-composer-placement') !== 'home';
+    const selectedRow = inConversation && (doc.querySelector(row + '[aria-current="page"]') ||
+      doc.querySelector(row + '[data-app-action-sidebar-thread-active="true"]'));
+    const scope = composer?.closest('[data-thread-id], [data-conversation-id]');
+    const chat = composer ? threadKey(scope?.getAttribute('data-thread-id') || scope?.getAttribute('data-conversation-id') ||
+      (selectedRow ? selectedRow.getAttribute('data-app-action-sidebar-thread-id') : null)) || win.location.pathname || 'composer' : null;
+    const stopButton = composer?.querySelector(
       'button[data-testid="stop-button"], button[aria-label="Stop" i], ' +
       'button[aria-label="Stop generating" i], button[aria-label="停止"], button[aria-label="停止生成"]'
     );
-    // The selected Codex thread supplies a language-independent signal, including tool runs.
-    const activeThread = winterHost.closest('[data-thread-find-composer]') &&
-      doc.querySelector('[data-app-action-sidebar-thread-id][aria-current="page"][data-sidebar-indicator="working"]');
-    const working = Boolean(stopButton || activeThread);
-    if (working === winterHost.hasAttribute('data-ccp-working')) return;
-    if (working) winterHost.setAttribute('data-ccp-working', '1');
-    else winterHost.removeAttribute('data-ccp-working');
+    const working = Boolean(chat && (stopButton || workingChats.has(chat)));
+    const glowing = Boolean(working && winterHost?.hasAttribute('data-ccp-winter-host'));
+    if (winterHost && glowing !== winterHost.hasAttribute('data-ccp-working')) {
+      if (glowing) winterHost.setAttribute('data-ccp-working', '1');
+      else winterHost.removeAttribute('data-ccp-working');
+    }
+
+    if (working) workingChats.add(chat);
+    if (!settings.enabled || !settings.composerGlow || snowDensity() === 0) workingChats.clear();
+    const now = snowNow();
+    const previousChat = snowChat;
+    const previousStart = snowClocks.get(previousChat)?.startedAt;
+    for (const [key, clock] of snowClocks) {
+      if (clock.startedAt !== null && !workingChats.has(key)) {
+        clock.elapsed = elapsedSnowfall(clock, now);
+        clock.startedAt = null;
+      }
+    }
+    for (const key of workingChats) {
+      const clock = snowClocks.get(key);
+      if (clock) clock.startedAt ??= now;
+      else snowClocks.set(key, { elapsed: 0, startedAt: now });
+    }
+    snowChat = chat;
+    if (chat !== previousChat || previousStart !== snowClocks.get(chat)?.startedAt) {
+      stopSnowGrowth();
+      if (winterScene) renderSnowbank(winterScene);
+    }
+    scheduleSnowGrowth();
   }
 
   function clearWinterScene() {
     if (snowFrame !== null) win.cancelAnimationFrame?.(snowFrame);
     snowFrame = null;
+    if (snowMeltTimer !== null) win.clearTimeout?.(snowMeltTimer);
+    snowMeltTimer = null;
     winterResize?.disconnect();
     winterResize = null;
     disposeWinterCats?.();
@@ -755,6 +807,7 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     winterHost?.removeAttribute('data-ccp-working');
     winterScene = null;
     winterHost = null;
+    winterComposer = null;
     setWinterSceneEnabled = null;
     resetWinterCatLayout = null;
     prismButton = null;
@@ -783,11 +836,13 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
       editor?.parentElement?.closest('[data-composer-surface], [data-type="composer"], [data-testid="composer"], [class*="bg-token-composer"]');
     const host = surface && root.contains(surface) ? surface : root;
     if (host && host === winterHost && winterScene?.parentElement === host) {
+      winterComposer = root;
       setWinterSceneEnabled(winterEnabled);
       return;
     }
     clearWinterScene();
     if (!host) return;
+    winterComposer = root;
     winterHost = host;
     winterScene = dom.el('div', { className: 'ccp-winter-scene', dataset: { ccpUi: '1' } });
     winterHost.setAttribute('data-ccp-cat-anchor', '1');
@@ -944,12 +999,13 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     }
   }
 
-  function elapsedSnowfall() {
-    return elapsedSnowBeforePause + (snowfallStartedAt === null ? 0 : snowNow() - snowfallStartedAt);
+  function elapsedSnowfall(clock = snowClocks.get(snowChat), now = snowNow()) {
+    if (!clock) return 0;
+    return Math.min(snowGrowthDuration, clock.elapsed + (clock.startedAt === null ? 0 : now - clock.startedAt));
   }
 
   function scheduleSnowGrowth(elapsed = elapsedSnowfall()) {
-    if (snowfallStartedAt === null || snowGrowthTimer !== null) return;
+    if (snowClocks.get(snowChat)?.startedAt == null || snowGrowthTimer !== null) return;
     const remaining = snowGrowthDuration - elapsed;
     if (remaining <= 0) return;
     snowGrowthTimer = win.setTimeout?.(() => {
@@ -960,18 +1016,9 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     }, Math.min(30_000, Math.ceil(remaining))) ?? null;
   }
 
-  function setSnowfallActive(active) {
-    if (active === (snowfallStartedAt !== null)) return;
-    if (active) {
-      snowfallStartedAt = snowNow();
-      scheduleSnowGrowth();
-    } else {
-      elapsedSnowBeforePause = Math.min(snowGrowthDuration, elapsedSnowfall());
-      snowfallStartedAt = null;
-      if (snowGrowthTimer !== null) win.clearTimeout?.(snowGrowthTimer);
-      snowGrowthTimer = null;
-    }
-    if (winterScene) renderSnowbank(winterScene);
+  function stopSnowGrowth() {
+    if (snowGrowthTimer !== null) win.clearTimeout?.(snowGrowthTimer);
+    snowGrowthTimer = null;
   }
 
   function renderSnowbank(scene, elapsed = elapsedSnowfall()) {
@@ -987,21 +1034,25 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
       };
     }).filter(pet => pet.halfWidth > 0 && pet.contact > 0) : [];
     const progress = Math.min(1, elapsed / snowGrowthDuration);
-    snowSurface = snowDepthAtStart.map((startDepth, i) => {
-      const point = i / (snowDepthAtStart.length - 1) * ledge.width;
+    snowSurface = snowDepthLimits.map((fullDepth, i) => {
+      const point = i / (snowDepthLimits.length - 1) * ledge.width;
       let pressure = 0;
       for (const { center, halfWidth, contact } of pets) {
         const distance = Math.max(0, Math.abs(point - center) - halfWidth / 2);
         pressure = Math.max(pressure, contact * (1 - distance / (halfWidth / 2 + 6)));
       }
-      const depth = startDepth + (snowDepthLimits[i] - startDepth) * progress;
-      return depth * (1 - 0.74 * pressure);
+      return fullDepth * progress * (1 - 0.74 * pressure);
     });
     const crossSection = snowSurface.map((depth, i) =>
       `${i / (snowSurface.length - 1) * 100}% calc(100% - ${depth.toFixed(4)}px)`);
     const profile = `polygon(${crossSection.join(', ')})`;
     if (scene.style.getPropertyValue('--ccp-snow-profile') !== profile) {
       scene.style.setProperty('--ccp-snow-profile', profile);
+    }
+    if (Math.max(...snowSurface) >= 0.25) {
+      if (!scene.hasAttribute('data-ccp-snow-present')) scene.setAttribute('data-ccp-snow-present', '1');
+    } else if (scene.hasAttribute('data-ccp-snow-present')) {
+      scene.removeAttribute('data-ccp-snow-present');
     }
   }
 
@@ -1019,12 +1070,13 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
   }
 
   function clearSnowbank() {
-    snowDepthAtStart = snowDepthAtStart.map(() => 0);
-    elapsedSnowBeforePause = 0;
-    if (snowfallStartedAt !== null) {
-      snowfallStartedAt = snowNow();
-      scheduleSnowGrowth();
+    const clock = snowClocks.get(snowChat);
+    if (clock) {
+      clock.elapsed = 0;
+      if (clock.startedAt !== null) clock.startedAt = snowNow();
     }
+    stopSnowGrowth();
+    scheduleSnowGrowth();
     if (!winterScene) return;
     renderSnowbank(winterScene, 0);
     for (const flake of winterScene.querySelectorAll('.ccp-snowflake')) {
@@ -1032,12 +1084,14 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     }
   }
 
+  function snowDensity() {
+    return Math.min(100, Math.max(0, Number(settings.snowDensity ?? 50)));
+  }
+
   function updateSnowfall() {
     const scene = winterScene;
-    const density = Math.min(100, Math.max(0, Number(settings.snowDensity ?? 50)));
-    const flakeCount = scene?.hasAttribute('data-winter-enabled') ? Math.ceil(density * 0.3) : 0;
-    setSnowfallActive(flakeCount > 0);
     if (!scene) return;
+    const flakeCount = winterHost.hasAttribute('data-ccp-working') ? Math.ceil(snowDensity() * 0.3) : 0;
     let layer = scene.querySelector('.ccp-winter-snowfall');
     if (!flakeCount) {
       layer?.remove();
@@ -1081,6 +1135,7 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
 
   function previewSnowDensity(value) {
     settings = { ...settings, snowDensity: value };
+    updateWinterActivity();
     updateSnowfall();
   }
 
@@ -1146,7 +1201,7 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     }
     if (!keyHookAttached && win?.addEventListener) {
       win.addEventListener('keydown', onComposerKeyDown, true);
-      win.addEventListener('input', onPromptInput, true);
+      win.addEventListener('input', onComposerInput, true);
       win.addEventListener('compositionstart', onPromptComposition, true);
       win.addEventListener('compositionend', onPromptComposition, true);
       win.addEventListener('focusin', onPromptOutside);
@@ -1163,17 +1218,17 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     ensureSidebarFilter();
     ensureQuickPrompts();
     ensureWinterScene();
-    updateSnowfall();
     updateWinterActivity();
+    updateSnowfall();
   }
 
   function destroy() {
     destroyed = true;
     clearWinterScene();
-    setSnowfallActive(false);
+    stopSnowGrowth();
     if (keyHookAttached && win?.removeEventListener) {
       win.removeEventListener('keydown', onComposerKeyDown, true);
-      win.removeEventListener('input', onPromptInput, true);
+      win.removeEventListener('input', onComposerInput, true);
       win.removeEventListener('compositionstart', onPromptComposition, true);
       win.removeEventListener('compositionend', onPromptComposition, true);
       win.removeEventListener('focusin', onPromptOutside);
@@ -1192,7 +1247,7 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
   }
 
   return {
-    apply, refresh, destroy, resetCatPositions, previewSnowDensity, clearSnowbank,
+    apply, refresh, destroy, resetCatPositions, previewSnowDensity, clearSnowbank, updateWinterActivity,
     hasSettingsCat: () => Boolean(prismButton?.isConnected),
   };
 }

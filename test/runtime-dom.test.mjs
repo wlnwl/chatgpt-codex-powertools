@@ -309,7 +309,13 @@ test('assembled script boots, mounts Obsidian Prism UI, features, updates, and d
   assert.equal(doc.querySelector('.ccp-prompts-bar'), null, 'Desktop prompts no longer add an above-composer row');
   assert.equal(doc.querySelector('.ccp-sidebar-filter'), null, 'Codex keeps the native sidebar without a top filter');
   assert.equal(doc.documentElement.getAttribute('data-ccp-sidebar-compact'), '1');
+  assert.equal(composer.querySelectorAll('.ccp-snowflake').length, 0, 'Idle composer has no snowfall');
+  const stopButton = doc.createElement('button');
+  stopButton.setAttribute('data-testid', 'stop-button');
+  composer.appendChild(stopButton);
+  win.__ccpApplySettings(win.__ccpRuntimeController.getSettings());
   assert.equal(composer.querySelectorAll('.ccp-snowflake').length, 15);
+  assert.equal(composer.getAttribute('data-ccp-working'), '1');
 
   // Test toggling code collapse bar
   doc.querySelector('.ccp-code-toggle').click();

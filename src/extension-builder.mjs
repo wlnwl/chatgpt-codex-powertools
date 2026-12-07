@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import packageMetadata from '../package.json' with { type: 'json' };
 import { DEFAULT_SETTINGS } from './config.mjs';
 import { assembleInjectedScript } from './injected/assembler.mjs';
 
@@ -10,7 +11,7 @@ export function buildChromeExtension({ outDir, settings = DEFAULT_SETTINGS } = {
   const manifest = {
     manifest_version: 3,
     name: extensionName,
-    version: '1.0.0',
+    version: packageMetadata.version,
     description: 'Themes, wallpapers, a conversation outline, and coding tools for ChatGPT on the web.',
     permissions: ['storage'],
     host_permissions: [

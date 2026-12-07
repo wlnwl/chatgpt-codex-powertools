@@ -589,6 +589,10 @@ html[data-ccp-enabled="1"][data-ccp-surface="codex"] [data-codex-composer-root][
   inset: -30px 0 6px;
   overflow: hidden;
   pointer-events: none;
+  transition: opacity 220ms ease-out;
+}
+.ccp-winter-scene[data-ccp-snow-melting="1"] .ccp-winter-snowfall {
+  opacity: 0;
 }
 .ccp-snowflake {
   position: absolute;
@@ -614,7 +618,15 @@ html[data-ccp-theme="light"] .ccp-snowflake {
   height: 18px;
   background: linear-gradient(#fbfdff, #e6eef9 74%, #b7cbe1);
   clip-path: var(--ccp-snow-profile);
-  transition: clip-path 180ms ease-out;
+  opacity: 0;
+  transition: clip-path 180ms ease-out, opacity 180ms ease-out;
+}
+.ccp-winter-scene[data-winter-enabled="1"][data-ccp-snow-present="1"]::after {
+  opacity: 1;
+}
+.ccp-winter-scene[data-winter-enabled="1"][data-ccp-snow-melting="1"]::after {
+  opacity: 0;
+  transition: clip-path 480ms ease-in, opacity 480ms ease-in;
 }
 .ccp-winter-cat {
   appearance: none !important;
@@ -691,7 +703,9 @@ html[data-ccp-theme="light"] .ccp-snowflake {
 .ccp-winter-cat:focus-visible { outline: 2px solid #56e3b9; outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) {
   .ccp-winter-cat[data-expression="love"] .ccp-pet-reaction { animation: none; }
-  .ccp-winter-scene[data-winter-enabled="1"]::after { transition: none; }
+  .ccp-winter-scene[data-winter-enabled="1"]::after,
+  .ccp-winter-scene[data-winter-enabled="1"][data-ccp-snow-melting="1"]::after,
+  .ccp-winter-snowfall { transition: none; }
   .ccp-snowflake {
     opacity: 0.65;
     animation: none;
