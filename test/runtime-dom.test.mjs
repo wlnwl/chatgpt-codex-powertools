@@ -311,6 +311,7 @@ test('assembled script boots, mounts Obsidian Prism UI, features, updates, and d
   assert.equal(doc.documentElement.getAttribute('data-ccp-sidebar-compact'), '1');
   const idleFlakes = composer.querySelectorAll('.ccp-snowflake');
   assert.equal(idleFlakes.length, 15, 'Idle composer has snowfall');
+  assert.equal(composer.querySelector('.ccp-winter-scene').getAttribute('data-ccp-snow-present'), '1', 'Fresh composer has a thin snowbank');
   const stopButton = doc.createElement('button');
   stopButton.setAttribute('data-testid', 'stop-button');
   composer.appendChild(stopButton);
