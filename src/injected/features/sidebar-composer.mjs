@@ -104,8 +104,9 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     12 + 1.5 * (1 + Math.sin((i + 1) * 0.4)) + ((i * 7) % 11) * 0.1), 0];
   const bareSnow = snowDepthLimits.map(() => 0);
   const snowGrowthDuration = 60 * 60 * 1000;
-  const snowImpactWeights = [0.06, 0.22, 0.44, 0.22, 0.06];
+  const snowImpactWeights = [0.04, 0.16, 0.60, 0.16, 0.04];
   const maxSnowImpact = 1.4;
+  const snowLandingCount = snowDepthLimits.length - 2;
   const snowNow = () => win.performance?.now() ?? Date.now();
   const snowClocks = new Map();
   let snowChat = null;
@@ -1050,24 +1051,24 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
       capacity: snowDepthLimits.reduce((total, limit, i) => total + limit - base[i], 0),
       deposited: 0,
       lastLanding: 0,
-      nextLanding: Math.floor(Math.random() * (snowDepthLimits.length - 2)),
+      nextLanding: Math.floor(Math.random() * snowLandingCount),
+      drifts: Array.from({ length: 8 }, (_, i) => 1 + Math.floor((i + Math.random()) * snowLandingCount / 8)),
     };
   }
 
   function nextSnowLanding(bank, preferred) {
-    const last = snowDepthLimits.length - 2;
-    for (let distance = 0; distance < last; distance++) {
+    for (let distance = 0; distance < snowLandingCount; distance++) {
       const left = preferred - distance;
       const right = preferred + distance;
       if (left >= 1 && snowDepthLimits[left] - bank.depths[left] > 0.0001) return left;
-      if (right <= last && snowDepthLimits[right] - bank.depths[right] > 0.0001) return right;
+      if (right <= snowLandingCount && snowDepthLimits[right] - bank.depths[right] > 0.0001) return right;
     }
     return preferred;
   }
 
   function snowLandingIndex(left, drift, width) {
     const index = Math.round((left + drift / (width || 1)) * (snowDepthLimits.length - 1));
-    return Math.max(1, Math.min(snowDepthLimits.length - 2, index));
+    return Math.max(1, Math.min(snowLandingCount, index));
   }
 
   function depositSnow(bank, landing, amount) {
@@ -1092,10 +1093,9 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
       return;
     }
     const budget = bank.capacity * elapsed / snowGrowthDuration;
-    const landingCount = snowDepthLimits.length - 2;
     while (budget - bank.deposited > 0.0001) {
       const landing = nextSnowLanding(bank, 1 + bank.nextLanding);
-      bank.nextLanding = (bank.nextLanding + 17) % landingCount;
+      bank.nextLanding = (bank.nextLanding + 17) % snowLandingCount;
       const added = depositSnow(bank, landing, Math.min(maxSnowImpact, budget - bank.deposited));
       if (added === 0) break;
     }
@@ -1209,7 +1209,9 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
         let landingIndex = snowLandingIndex(left, travel, width);
         const clock = snowClocks.get(snowChat);
         if (width > 0 && clock?.startedAt != null && elapsedSnowfall(clock) < snowGrowthDuration) {
-          const landing = nextSnowLanding(snowpack(clock), landingIndex);
+          const bank = snowpack(clock);
+          const preferred = Math.random() < 0.5 ? bank.drifts[Math.floor(position * bank.drifts.length)] : landingIndex;
+          const landing = nextSnowLanding(bank, preferred);
           if (landing !== landingIndex) {
             landingIndex = landing;
             const endpoint = landing / (snowDepthLimits.length - 1) * width;
