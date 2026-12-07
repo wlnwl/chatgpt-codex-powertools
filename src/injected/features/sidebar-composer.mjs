@@ -102,13 +102,14 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
   let winterScene = null;
   const snowDepthLimits = [0, ...Array.from({ length: 39 }, (_, i) =>
     12 + 1.5 * (1 + Math.sin((i + 1) * 0.4)) + ((i * 7) % 11) * 0.1), 0];
+  const bareSnow = snowDepthLimits.map(() => 0);
   const snowGrowthDuration = 60 * 60 * 1000;
   const snowNow = () => win.performance?.now() ?? Date.now();
   const snowClocks = new Map();
   let snowChat = null;
   let snowGrowthTimer = null;
   let snowMeltTimer = null;
-  let snowSurface = snowDepthLimits.map(() => 0);
+  let snowSurface = bareSnow;
   let snowFrame = null;
   let winterResize = null;
   let setWinterSceneEnabled = null;
@@ -381,10 +382,10 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
 
   function onComposerInput(event) {
     if (winterScene?.hasAttribute('data-winter-enabled') && event.inputType?.startsWith('insert') &&
-        resolveComposerEditor(winterComposer)?.contains(event.target)) {
+        resolveComposerEditor(winterComposer)?.contains(event.target) && elapsedSnowfall() > 0) {
       const scene = winterScene;
       scene.setAttribute('data-ccp-snow-melting', '1');
-      clearSnowbank();
+      resetSnowGrowth();
       if (snowMeltTimer !== null) win.clearTimeout?.(snowMeltTimer);
       snowMeltTimer = win.setTimeout?.(() => {
         snowMeltTimer = null;
@@ -785,6 +786,7 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
       else snowClocks.set(key, { elapsed: 0, startedAt: now });
     }
     snowChat = chat;
+    if (chat !== null && !snowClocks.has(chat)) snowClocks.set(chat, { elapsed: 0, startedAt: null });
     if (chat !== previousChat || previousStart !== snowClocks.get(chat)?.startedAt) {
       stopSnowGrowth();
       if (winterScene) renderSnowbank(winterScene);
@@ -1021,6 +1023,16 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     snowGrowthTimer = null;
   }
 
+  function createThinSnow() {
+    const heights = [0, ...Array.from({ length: 9 }, () => 0.35 + Math.random() * 1.75), 0];
+    return snowDepthLimits.map((_, i) => {
+      const position = i * (heights.length - 1) / (snowDepthLimits.length - 1);
+      const left = Math.floor(position);
+      const right = Math.min(left + 1, heights.length - 1);
+      return heights[left] + (heights[right] - heights[left]) * (position - left);
+    });
+  }
+
   function renderSnowbank(scene, elapsed = elapsedSnowfall()) {
     const ledge = scene.getBoundingClientRect();
     const snowLine = ledge.bottom - 6;
@@ -1034,8 +1046,8 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
       };
     }).filter(pet => pet.halfWidth > 0 && pet.contact > 0) : [];
     const progress = Math.min(1, elapsed / snowGrowthDuration);
-    const initialFill = snowClocks.get(snowChat)?.cleared ? 0 : 0.07;
-    const fill = initialFill + (1 - initialFill) * progress;
+    const clock = snowClocks.get(snowChat);
+    const base = clock ? (clock.base ??= createThinSnow()) : bareSnow;
     snowSurface = snowDepthLimits.map((fullDepth, i) => {
       const point = i / (snowDepthLimits.length - 1) * ledge.width;
       let pressure = 0;
@@ -1043,7 +1055,8 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
         const distance = Math.max(0, Math.abs(point - center) - halfWidth / 2);
         pressure = Math.max(pressure, contact * (1 - distance / (halfWidth / 2 + 6)));
       }
-      return fullDepth * fill * (1 - 0.74 * pressure);
+      const depth = base[i] + (fullDepth - base[i]) * progress;
+      return depth * (1 - 0.74 * pressure);
     });
     const crossSection = snowSurface.map((depth, i) =>
       `${i / (snowSurface.length - 1) * 100}% calc(100% - ${depth.toFixed(4)}px)`);
@@ -1071,10 +1084,11 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     });
   }
 
-  function clearSnowbank() {
-    if (snowChat !== null) {
-      const running = snowClocks.get(snowChat)?.startedAt != null;
-      snowClocks.set(snowChat, { elapsed: 0, startedAt: running ? snowNow() : null, cleared: true });
+  function resetSnowGrowth() {
+    const clock = snowClocks.get(snowChat);
+    if (clock) {
+      clock.elapsed = 0;
+      if (clock.startedAt !== null) clock.startedAt = snowNow();
     }
     stopSnowGrowth();
     scheduleSnowGrowth();
@@ -1083,6 +1097,12 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     for (const flake of winterScene.querySelectorAll('.ccp-snowflake')) {
       flake.style.setProperty('--ccp-flake-depth', '0px');
     }
+  }
+
+  function clearSnowbank() {
+    const clock = snowClocks.get(snowChat);
+    if (clock) clock.base = bareSnow;
+    resetSnowGrowth();
   }
 
   function snowDensity() {

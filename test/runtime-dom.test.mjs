@@ -348,16 +348,20 @@ test('assembled script boots, mounts Obsidian Prism UI, features, updates, and d
   const oldPage = doc.createElement('div');
   oldPage.setAttribute('data-app-shell-active-page', 'true');
   oldPage.setAttribute('data-rail-home-surface', 'local-thread');
+  oldPage.setAttribute('data-thread-id', 'snow-thread-a');
   oldPage.appendChild(composer);
   const nextPage = doc.createElement('div');
   nextPage.setAttribute('data-app-shell-active-page', 'false');
   nextPage.setAttribute('data-rail-home-surface', 'local-thread');
+  nextPage.setAttribute('data-thread-id', 'snow-thread-b');
   const nextComposer = doc.createElement('div');
   nextComposer.setAttribute('data-codex-composer-root', '');
   nextPage.appendChild(nextComposer);
   doc.body.appendChild(oldPage);
   doc.body.appendChild(nextPage);
   win.__ccpApplySettings(DEFAULT_SETTINGS);
+  const snowProfile = root => root.querySelector('.ccp-winter-scene').style.getPropertyValue('--ccp-snow-profile');
+  const firstSnow = snowProfile(composer);
   assert.ok(composer.querySelector('[data-cat="prism"]'));
   assert.ok(composer.querySelector('.ccp-composer-usage'), 'A local-thread page still displays usage');
   assert.equal(nextComposer.querySelector('[data-cat="prism"]'), null);
@@ -366,6 +370,7 @@ test('assembled script boots, mounts Obsidian Prism UI, features, updates, and d
   win.__ccpApplySettings({ ...DEFAULT_SETTINGS, quickPromptsEnabled: true });
   assert.equal(composer.querySelector('[data-cat="prism"]'), null);
   assert.ok(nextComposer.querySelector('[data-cat="prism"]'), 'Prism follows the active tab');
+  assert.notEqual(snowProfile(nextComposer), firstSnow, 'Different chats get different snow profiles');
   assert.equal(oldPage.querySelector('.ccp-prompts-bar'), null);
   assert.equal(nextPage.querySelector('.ccp-prompts-bar'), null, 'The legacy prompt row does not return in another chat');
   assert.equal(composer.querySelector('.ccp-composer-usage'), null);
@@ -373,6 +378,10 @@ test('assembled script boots, mounts Obsidian Prism UI, features, updates, and d
   nextPage.setAttribute('data-rail-home-surface', 'home');
   win.__ccpApplySettings(DEFAULT_SETTINGS);
   assert.equal(nextComposer.querySelector('.ccp-composer-usage'), null, 'Actual home has no thread usage');
+  nextPage.setAttribute('data-app-shell-active-page', 'false');
+  oldPage.setAttribute('data-app-shell-active-page', 'true');
+  win.__ccpApplySettings(DEFAULT_SETTINGS);
+  assert.equal(snowProfile(composer), firstSnow, 'Returning to a chat preserves its original snow profile');
 
   // Test clean teardown
   win.__ccpRuntimeController.destroy();

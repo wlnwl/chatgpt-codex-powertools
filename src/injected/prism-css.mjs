@@ -621,7 +621,6 @@ html[data-ccp-theme="light"] .ccp-snowflake {
   opacity: 1;
 }
 .ccp-winter-scene[data-winter-enabled="1"][data-ccp-snow-melting="1"]::after {
-  opacity: 0;
   transition: clip-path 480ms ease-in, opacity 480ms ease-in;
 }
 .ccp-winter-cat {
