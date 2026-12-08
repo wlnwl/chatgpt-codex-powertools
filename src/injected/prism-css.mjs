@@ -1,3 +1,13 @@
+function replyColorHue(hex) {
+  const [red, green, blue] = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16));
+  const max = Math.max(red, green, blue);
+  const chroma = max - Math.min(red, green, blue);
+  if (chroma < 12) return null;
+  if (max === red) return (((green - blue) / chroma + 6) % 6) * 60;
+  if (max === green) return ((blue - red) / chroma + 2) * 60;
+  return ((red - green) / chroma + 4) * 60;
+}
+
 export function buildPrismCss(settings = {}, effectiveTheme = 'dark', palette, surface = 'codex') {
   const glass = Number.isFinite(Number(settings.glassStrength)) ? Math.min(1, Math.max(0, Number(settings.glassStrength))) : 0.78;
   const blurPx = Math.round(4 + glass * 18);
@@ -9,6 +19,16 @@ export function buildPrismCss(settings = {}, effectiveTheme = 'dark', palette, s
   const composerRail = 'html[data-ccp-enabled="1"][data-ccp-surface="codex"] [data-composer-rail]';
   const goalMetrics = 'span[class~="ms-1.5"].shrink-0.whitespace-nowrap.text-codex-description.tabular-nums';
   const composerRailItem = '[data-composer-rail-item="present"]';
+  const replyColors = (palette?.mode ?? effectiveTheme) === 'light'
+    ? ['#7B351A', '#176044', '#563488', '#6E4B0B', '#7F315E', '#15536C']
+    : ['#FFC7AA', '#A7EBC6', '#DCC4FA', '#FFE3A4', '#F9B9D7', '#A9E5FA'];
+  const backgroundHue = palette ? replyColorHue(palette.colors[0]) : null;
+  const replyStops = replyColors.filter(color => {
+    if (backgroundHue === null) return true;
+    const distance = Math.abs(replyColorHue(color) - backgroundHue);
+    return Math.min(distance, 360 - distance) >= 45;
+  }).slice(0, 4);
+  const replyGradient = [...replyStops, replyStops[0]].join(', ');
 
   const surfaceAlphaDark = hasWallpaper
     ? (0.58 + (1 - glass) * 0.24).toFixed(2)
@@ -1563,14 +1583,23 @@ html[data-ccp-theme="light"] .ccp-modal::backdrop { background: #14213c4d; }
 
 @media (forced-colors: none) {
   @supports (background-clip: text) and (color: color-mix(in oklab, black, white)) {
+    html[data-ccp-woodfish-reply-color="1"][data-ccp-wallpaper="on"] {
+      --ccp-reply-wallpaper-filter: drop-shadow(0 0 1.2px var(--ccp-bg));
+    }
     html[data-ccp-woodfish-reply-color="1"] [data-markdown-text-style="assistant-message"]
-    :is(p, h1, h2, h3, h4, li > :where(span, strong, em, del)):not(:where([data-ccp-woodfish-revealing] *, pre *, code *, .katex, .katex *, [role="math"])) {
-      background-image: linear-gradient(108deg in oklab,
-        color-mix(in oklab, currentColor 82%, var(--ccp-accent)),
-        color-mix(in oklab, currentColor 86%, var(--ccp-woodfish-secondary, #a982ee)),
-        currentColor 82%);
+    li:not(:where([data-ccp-woodfish-revealing], [data-ccp-woodfish-revealing] *)) {
+      color: ${replyStops[0]};
+    }
+    html[data-ccp-woodfish-reply-color="1"] [data-markdown-text-style="assistant-message"]
+    :is(p, h1, h2, h3, h4, h5, h6, td, th, li > :where(span, strong, em, del)):not(:where([data-ccp-woodfish-revealing], [data-ccp-woodfish-revealing] *, pre *, code *, .katex, .katex *, [role="math"])) {
+      background-image: linear-gradient(to right in oklab, ${replyGradient});
+      background-size: min(40ch, 100%) 100%;
+      background-repeat: repeat-x;
       background-clip: text;
       -webkit-text-fill-color: transparent;
+      &:not(:has(p)) {
+        filter: var(--ccp-reply-wallpaper-filter, none);
+      }
     }
     html[data-ccp-woodfish-reply-color="1"] [data-markdown-text-style="assistant-message"]
     :is(a, pre, code, mark, button, svg, .katex, [role="math"]) {
