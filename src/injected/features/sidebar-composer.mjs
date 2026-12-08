@@ -103,6 +103,9 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
   const snowDepthLimits = [0, ...Array.from({ length: 39 }, (_, i) =>
     12 + 1.5 * (1 + Math.sin((i + 1) * 0.4)) + ((i * 7) % 11) * 0.1), 0];
   const bareSnow = snowDepthLimits.map(() => 0);
+  const snowEdgeSubdivisions = 4;
+  const snowEdgePoints = (snowDepthLimits.length - 1) * snowEdgeSubdivisions + 1;
+  const maxSnowDepth = Math.max(...snowDepthLimits);
   const snowGrowthDuration = 60 * 60 * 1000;
   const snowImpactWeights = [0.04, 0.16, 0.60, 0.16, 0.04];
   const maxSnowImpact = 1.4;
@@ -1044,6 +1047,19 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     });
   }
 
+  function createSnowEdge() {
+    const edge = [0];
+    while (edge.length < snowEdgePoints - 1) {
+      const width = 2 + Math.floor(Math.random() * 3);
+      const valley = 0.35 + Math.random() * 0.95;
+      const crest = 0.3 + Math.random() * 0.95;
+      for (let point = 1; point <= width && edge.length < snowEdgePoints - 1; point++) {
+        edge.push(Math.sin(Math.PI * point / width) * (crest + valley) - valley);
+      }
+    }
+    return [...edge, 0];
+  }
+
   function snowpack(clock) {
     const base = clock.base ??= createThinSnow();
     return clock.snow ??= {
@@ -1115,14 +1131,24 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
     }).filter(pet => pet.halfWidth > 0 && pet.contact > 0) : [];
     const clock = snowClocks.get(snowChat);
     const depths = clock ? snowpack(clock).depths : bareSnow;
-    snowSurface = depths.map((depth, i) => {
-      const point = i / (snowDepthLimits.length - 1) * ledge.width;
+    const base = clock?.base ?? bareSnow;
+    const edge = clock ? (clock.edge ??= createSnowEdge()) : null;
+    snowSurface = Array.from({ length: snowEdgePoints }, (_, i) => {
+      const sample = i / snowEdgeSubdivisions;
+      const left = Math.floor(sample);
+      const right = Math.min(left + 1, depths.length - 1);
+      const fraction = sample - left;
+      const baseline = base[left] + (base[right] - base[left]) * fraction;
+      const depth = depths[left] + (depths[right] - depths[left]) * fraction;
+      const buildup = depth - baseline;
+      const relief = (edge?.[i] ?? 0) * Math.min(1, buildup / 2.5);
+      const point = i / (snowEdgePoints - 1) * ledge.width;
       let pressure = 0;
       for (const { center, halfWidth, contact } of pets) {
         const distance = Math.max(0, Math.abs(point - center) - halfWidth / 2);
         pressure = Math.max(pressure, contact * (1 - distance / (halfWidth / 2 + 6)));
       }
-      return depth * (1 - 0.74 * pressure);
+      return Math.min(maxSnowDepth, depth + relief) * (1 - 0.74 * pressure);
     });
     const crossSection = snowSurface.map((depth, i) =>
       `${i / (snowSurface.length - 1) * 100}% calc(100% - ${depth.toFixed(4)}px)`);
@@ -1224,7 +1250,9 @@ export function createSidebarComposerController({ doc, win, dom, onOpenSettings 
         flightDrift = travel;
         flake.style.left = (left * 100).toFixed(2) + '%';
         flake.style.setProperty('--ccp-flake-drift', travel.toFixed(2) + 'px');
-        flake.style.setProperty('--ccp-flake-depth', snowSurface[landingIndex].toFixed(2) + 'px');
+        const endpoint = Math.max(0, Math.min(1, left + travel / (width || 1)));
+        const surfaceIndex = Math.round(endpoint * (snowSurface.length - 1));
+        flake.style.setProperty('--ccp-flake-depth', snowSurface[surfaceIndex].toFixed(2) + 'px');
       }
 
       flake.addEventListener('animationiteration', () => {
