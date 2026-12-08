@@ -6,6 +6,9 @@ export function buildPrismCss(settings = {}, effectiveTheme = 'dark', palette, s
   const hasWallpaper = Boolean(wp.enabled && (wp.preset || wp.dataUrl || (surface === 'codex' && wp.videoId)));
   const summaryCard = 'html[data-ccp-enabled="1"][data-ccp-surface="codex"] [data-summary-panel-variant="summary"]';
   const summaryToggle = 'html[data-ccp-enabled="1"][data-ccp-surface="codex"] button[data-thread-summary-panel-toggle]:has(> .ccp-summary-label)';
+  const composerRail = 'html[data-ccp-enabled="1"][data-ccp-surface="codex"] [data-composer-rail]';
+  const goalMetrics = 'span[class~="ms-1.5"].shrink-0.whitespace-nowrap.text-codex-description.tabular-nums';
+  const composerRailItem = '[data-composer-rail-item="present"]';
 
   const surfaceAlphaDark = hasWallpaper
     ? (0.58 + (1 - glass) * 0.24).toFixed(2)
@@ -548,6 +551,19 @@ html[data-ccp-enabled="1"] [data-ccp-winter-host="1"][data-ccp-working="1"]::aft
 @keyframes ccp-work-rim-spin {
   to { --ccp-work-rim-angle: 360deg; }
 }
+/* Keep the goal status card visibly rounded even when the native rail tucks under the composer. */
+${composerRail} > ${composerRailItem}:has(${goalMetrics}) {
+  border: 1px solid var(--ccp-border) !important;
+  border-radius: var(--radius-2xl, 16px);
+}
+${composerRail}[data-composer-rail-placement="above"]:has(> ${composerRailItem}:nth-last-child(1 of [data-composer-rail-item]) ${goalMetrics}) {
+  margin-block-end: 4px;
+  padding-block-end: 0;
+}
+${composerRail}:has(> ${composerRailItem}:only-child ${goalMetrics})::after {
+  content: none;
+}
+
 /* Place the home workspace controls below the composer and its winter scene. */
 html[data-ccp-enabled="1"][data-ccp-surface="codex"] [data-codex-composer-root][data-composer-placement="home"]:has(> [data-composer-rail] > [data-composer-utility-rail]) {
   display: flex;
