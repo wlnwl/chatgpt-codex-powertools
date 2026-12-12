@@ -390,3 +390,75 @@ test('assembled script boots, mounts Obsidian Prism UI, features, updates, and d
   assert.equal(doc.querySelector('.ccp-prism-fallback'), null);
   assert.equal(doc.documentElement.getAttribute('data-ccp-enabled'), null);
 });
+
+test('prism wallpaper batches pointer input, respects motion preferences and releases listeners', () => {
+  const { win, doc } = createMockDom();
+  const media = new EventTarget();
+  win.matchMedia = () => media;
+  win.innerWidth = 1600;
+  for (const target of [win, doc]) {
+    const events = new EventTarget();
+    target.addEventListener = events.addEventListener.bind(events);
+    target.removeEventListener = events.removeEventListener.bind(events);
+    target.dispatchEvent = events.dispatchEvent.bind(events);
+  }
+  const settings = {
+    ...DEFAULT_SETTINGS, woodfish: { enabled: false }, snowDensity: 0,
+    wallpaper: { enabled: true, dataUrl: 'data:image/png;base64,AA==' },
+  };
+  vm.runInNewContext(assembleInjectedScript(settings), { window: win, document: doc, setTimeout, clearTimeout, console });
+  const root = doc.getElementById('ccp-wallpaper-root');
+  const frame = root.querySelector('.ccp-wp-frame');
+  const scene = root.querySelector('.ccp-wp-scene');
+  assert.equal(root.dataset.prism, 'on');
+  assert.ok(frame.querySelectorAll('.ccp-wp-star').length);
+  assert.ok(scene.querySelector('.ccp-wp-image'));
+  const frames = new Map();
+  let id = 0;
+  win.requestAnimationFrame = fn => { frames.set(++id, fn); return id; };
+  win.cancelAnimationFrame = key => frames.delete(key);
+  function move(clientX, pointerType = 'mouse') {
+    win.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType, clientX, clientY: 450 }));
+  }
+  move(100, 'touch');
+  assert.equal(frames.size, 0);
+  for (let i = 1; i <= 80; i++) move(20 * i);
+  assert.equal(frames.size, 1);
+  const [draw] = frames.values();
+  frames.clear();
+  draw();
+  assert.equal(frames.size, 0, 'No continuous animation loop');
+  assert.match(scene.style.transform, /translate3d\(-6\.00px/);
+  assert.match(frame.style.transform, /perspective.*rotateX.*rotateY/);
+  doc.dispatchEvent(new Event('pointerleave'));
+  assert.equal(scene.style.transform, '');
+  move(800);
+  doc.hidden = true;
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frames.size, 0);
+  doc.hidden = false;
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(root.dataset.motion, 'on');
+  media.matches = true;
+  media.dispatchEvent(new Event('change'));
+  assert.equal(root.dataset.motion, 'off');
+  media.matches = false;
+  media.dispatchEvent(new Event('change'));
+  for (const appearanceMotion of ['quiet', 'static']) {
+    win.__ccpApplySettings({ ...settings, appearanceMotion });
+    assert.equal(root.dataset.motion, 'off');
+    assert.equal(root.dataset.prism, 'on');
+  }
+  win.__ccpApplySettings({ ...settings, wallpaper: { ...settings.wallpaper, prismFrame: false } });
+  assert.equal(root.dataset.prism, 'off');
+  assert.equal(doc.documentElement.getAttribute('data-ccp-wallpaper'), 'on');
+  move(100);
+  assert.equal(frames.size, 0);
+  win.__ccpApplySettings(settings);
+  move(100);
+  assert.equal(frames.size, 1);
+  win.__ccpRuntimeController.destroy();
+  move(400);
+  assert.equal(frames.size, 0);
+  assert.equal(doc.getElementById('ccp-wallpaper-root'), null);
+});

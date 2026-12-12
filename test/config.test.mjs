@@ -63,6 +63,7 @@ test('sanitizeSettings preserves valid base64 wallpaper dataUrl', () => {
     wallpaper: { enabled: true, name: 'bg.png', dataUrl: validPng, blur: 16 },
   });
   assert.equal(clean.wallpaper.enabled, true);
+  assert.equal(clean.wallpaper.prismFrame, true);
   assert.equal(clean.wallpaper.dataUrl, validPng);
   assert.equal(clean.wallpaper.blur, 16);
 });
@@ -72,7 +73,7 @@ test('Woodfish settings merge without overwriting the existing theme or wallpape
     theme: 'dark',
     palette: 'woodfish-nord',
     woodfish: { streamCaret: false },
-    wallpaper: { preset: 'aurora', dim: 0 },
+    wallpaper: { preset: 'aurora', dim: 0, prismFrame: false },
   });
   const next = sanitizeSettings({
     woodfish: { particleDensity: 200, glass: false },
@@ -84,6 +85,7 @@ test('Woodfish settings merge without overwriting the existing theme or wallpape
   assert.equal(next.woodfish.streamCaret, false);
   assert.equal(next.woodfish.particleDensity, 100);
   assert.equal(next.wallpaper.preset, 'aurora');
+  assert.equal(next.wallpaper.prismFrame, false);
   assert.equal(next.wallpaper.dim, 0);
   assert.equal(next.wallpaper.saturation, 200);
   assert.equal(next.quickPromptsEnabled, false);

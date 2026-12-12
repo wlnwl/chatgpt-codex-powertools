@@ -260,7 +260,7 @@ export function bootPowertools({ win = window, doc = document, initialSettings =
         subtree: true,
         attributes: true,
         attributeFilter: [
-          'data-theme', 'class', 'aria-label', 'data-testid', 'aria-current', 'data-sidebar-indicator',
+          'data-theme', 'data-reduced-motion', 'class', 'aria-label', 'data-testid', 'aria-current', 'data-sidebar-indicator',
           'data-app-shell-active-page', 'hidden', 'inert', 'aria-hidden',
           'data-codex-history-swipe-page', 'data-app-action-sidebar-thread-active',
           'data-codex-composer-root', 'data-composer-surface-variant',

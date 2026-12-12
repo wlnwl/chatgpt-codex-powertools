@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { createUsageReader } from '../src/usage.mjs';
 
-const thread = '01a230ac-70f0-7010-83e4-ca873e4227f0';
-const other = '01a230ac-70f0-7010-83e4-ca873e4227f1';
-const start = Date.UTC(2026, 11, 1, 8, 15, 0);
+// Synthetic UUIDv7 timestamps match the test session directory.
+const thread = '016f6620-7200-7000-8000-000000000001';
+const other = '016f6620-7200-7000-8000-000000000002';
+const start = Date.UTC(2020, 0, 2, 12);
 const event = (time, type, payload) => JSON.stringify({ timestamp: new Date(start + time).toISOString(), ordinal: 123, type, payload });
 const task = (time, turn_id) => event(time, 'event_msg', { type: 'task_started', turn_id });
 const usage = (time, response_id, count, turn_id = 'one', thread_id = thread) =>
@@ -32,9 +33,10 @@ const agentMessage = (id, phase = 'commentary') => ({
 async function fixture(t, ids = [thread]) {
   const root = await mkdtemp(join(tmpdir(), 'codex-powertools-usage-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const dir = join(root, 'sessions', '2026', '12', '01');
+  const stamp = new Date(start).toISOString().slice(0, 19).replaceAll(':', '-');
+  const dir = join(root, 'sessions', ...stamp.slice(0, 10).split('-'));
   await mkdir(dir, { recursive: true });
-  const path = (id = thread) => join(dir, 'rollout-2026-12-01T16-15-37-' + id + '.jsonl');
+  const path = (id = thread) => join(dir, 'rollout-' + stamp + '-' + id + '.jsonl');
   for (const id of ids) await writeFile(path(id), '');
   let time = start;
   return { path, read: createUsageReader({ roots: [root], now: () => time }),

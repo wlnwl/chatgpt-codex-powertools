@@ -391,6 +391,9 @@ export function createSettingsPanelController({ doc, win, dom, compressWallpaper
         ),
       ]),
       card('显示', [
+        rowSwitch('wallpaper-prism-frame', '3D 棱镜画框', '移动鼠标时壁纸呈现轻微视差，画框边缘闪烁星光。', wp.prismFrame !== false, (v) =>
+          onUpdate({ wallpaper: { ...wp, prismFrame: v } })
+        ),
         rowSlider('wallpaper-opacity', '不透明度', null, 0.05, 0.9, 0.02, wp.opacity ?? 0.26, (n) => `${Math.round(n * 100)}%`, (v) =>
           onUpdate({ wallpaper: { ...wp, opacity: v } })
         ),

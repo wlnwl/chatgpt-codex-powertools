@@ -62,6 +62,7 @@ export const DEFAULT_SETTINGS = {
   woodfish: DEFAULT_WOODFISH,
   wallpaper: {
     enabled: false,
+    prismFrame: true,
     preset: '',
     name: '',
     dataUrl: '',
@@ -162,6 +163,7 @@ export function sanitizeSettings(input = {}, base = DEFAULT_SETTINGS) {
     woodfish,
     wallpaper: {
       enabled: typeof wpSrc.enabled === 'boolean' ? wpSrc.enabled : Boolean(wpBase.enabled ?? false),
+      prismFrame: typeof wpSrc.prismFrame === 'boolean' ? wpSrc.prismFrame : wpBase.prismFrame !== false,
       name: typeof wpSrc.name === 'string' ? wpSrc.name.trim().slice(0, 120) : String(wpBase.name || ''),
       preset: Object.hasOwn(PRISM_WALLPAPER_PRESETS, preset) ? preset : '',
       dataUrl,

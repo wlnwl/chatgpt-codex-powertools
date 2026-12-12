@@ -295,11 +295,18 @@ html[data-ccp-enabled="1"][data-ccp-wallpaper="on"] #ccp-wallpaper-root {
   visibility: visible;
 }
 
+#ccp-wallpaper-root .ccp-wp-scene {
+  position: absolute;
+  inset: 0;
+}
+
 #ccp-wallpaper-root .ccp-wp-media {
   position: absolute;
   inset: calc(-1 * var(--ccp-wp-pad, 14px));
   width: calc(100% + 2 * var(--ccp-wp-pad, 14px));
   height: calc(100% + 2 * var(--ccp-wp-pad, 14px));
+  max-width: none;
+  max-height: none;
   object-fit: var(--ccp-wp-fit, cover);
   object-position: center;
   opacity: var(--ccp-wp-opacity, 0.26);
@@ -318,6 +325,108 @@ html[data-ccp-enabled="1"][data-ccp-theme="light"] #ccp-wallpaper-root .ccp-wp-d
 }
 
 #ccp-wallpaper-root .ccp-wp-media[hidden] { display: none; }
+
+/* A shared Codex workspace puts the active page inside the pane. A standalone page
+   wraps its own pane with display:contents. The last anchor with a box wins. */
+html[data-ccp-wallpaper="on"][data-ccp-surface="codex"]
+:is([data-app-shell-active-page="true"], [data-app-shell-active-page="true"] [data-app-shell-main-pane]) {
+  anchor-name: --ccp-chat-pane;
+}
+
+#ccp-wallpaper-root[data-prism="on"] .ccp-wp-scene {
+  inset: ${wp.fit === 'contain' && !wp.preset ? 'max(12px, 1.2vmax)' : 'min(-12px, -1.2vmax)'};
+  transform: perspective(max(135vw, 145vh, 1100px)) rotateX(-0.22deg) rotateY(0.26deg) translate3d(0, 0, 0);
+}
+
+#ccp-wallpaper-root:not([data-prism="on"]) .ccp-wp-frame { display: none; }
+
+#ccp-wallpaper-root .ccp-wp-frame {
+  position: fixed;
+  inset: 0;
+  position-anchor: --ccp-chat-pane;
+  inset: anchor(top, 0px) anchor(right, 0px) anchor(bottom, 0px) anchor(left, 0px);
+  margin: clamp(7px, 0.52vmax, 13px);
+  border-radius: clamp(15px, 1.3vmax, 26px);
+  transform: perspective(max(135vw, 145vh, 1100px)) rotateX(-0.22deg) rotateY(0.26deg);
+  background:
+    linear-gradient(117deg, transparent 2%, #8ffeff14 5%, #b5a2ff1a 7%, #ffa6d915 8%, #ffe5a810 9%, transparent 12% 88%, #69e9ff12 91%, #e5a7ff16 94%, transparent 97%),
+    radial-gradient(ellipse 39% 15% at 1% 0%, #91f6ff24, transparent 95%),
+    radial-gradient(ellipse 22% 33% at 100% 0%, #c6a0ff1a, transparent 86%),
+    radial-gradient(ellipse 38% 19% at 92% 103%, #97edff1f, transparent);
+  box-shadow:
+    0 2px 0 #02092766, 0 6px 18px #01061e66, 0 0 0 1px #18205540,
+    inset 0 1px 5px #f2fcff26, inset 0 -2px 12px #6188df22,
+    inset 0 0 38px #101e4e20;
+}
+
+/* A thin dispersive edge with an inset bevel. No blend/filter pass over the transcript. */
+#ccp-wallpaper-root .ccp-wp-frame::before,
+#ccp-wallpaper-root .ccp-wp-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(127deg,
+    #f1ffff 0%, #6af9ffe6 5%, #9785ffda 8%, #ff92df 11%, #ffe593e6 13%, #eaffff73 16%,
+    #95c3ff52 24%, #bfb1ff96 32%, #fda3e09e 36%, #e9fcff26 42%, #bdeeff55 64%,
+    #81faffaf 75%, #c4caffb8 80%, #8e7aff 88%, #ff92db 91%, #ffe69dda 94%, #ecffff 100%);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+#ccp-wallpaper-root .ccp-wp-frame::after {
+  inset: 3px;
+  padding: 1px;
+  border-radius: clamp(12px, calc(1.3vmax - 3px), 23px);
+  background: linear-gradient(148deg, #eaffeeb0, #95e6ff42 9%, transparent 23% 67%, #ffdcff63 89%, #baf9ffad);
+}
+
+#ccp-wallpaper-root .ccp-wp-glint {
+  position: absolute;
+  left: 38%;
+  width: 24%;
+  inset-block: 0;
+  opacity: .8;
+  background:
+    linear-gradient(90deg, transparent, #9efcff94 32%, #ffffffed, #ffc6fc96 68%, transparent) top / 100% 1px,
+    linear-gradient(90deg, transparent, #f5a2ffa8, #fff, #89edffb8, transparent) bottom / 100% 1px;
+  background-repeat: no-repeat;
+}
+
+#ccp-wallpaper-root .ccp-wp-star {
+  position: absolute;
+  translate: -50% -50%;
+  color: #b3f7ff;
+  background: radial-gradient(circle, #fff 6%, currentColor 14%, transparent 61%);
+  opacity: .68;
+}
+
+#ccp-wallpaper-root .ccp-wp-star:nth-child(3n) { color: #ffcefb; }
+#ccp-wallpaper-root .ccp-wp-star:nth-child(3n+1) { color: #e6dcff; }
+#ccp-wallpaper-root .ccp-wp-star::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: white;
+  clip-path: polygon(50% 0, 58% 40%, 100% 50%, 58% 60%, 50% 100%, 42% 60%, 0 50%, 42% 40%);
+}
+
+#ccp-wallpaper-root[data-motion="on"] :is(.ccp-wp-scene, .ccp-wp-frame, .ccp-wp-glint) {
+  transition: transform 260ms cubic-bezier(.2,.7,.3,1);
+}
+
+#ccp-wallpaper-root[data-motion="on"] .ccp-wp-star {
+  animation-name: ccp-prism-twinkle;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes ccp-prism-twinkle {
+  0%, 42%, 100% { transform: scale(.64); opacity: .33; }
+  60% { transform: scale(1.16); opacity: 1; }
+  75% { transform: scale(.84); opacity: .58; }
+}
 
 html[data-ccp-enabled="1"][data-ccp-wallpaper="on"] body {
   background: transparent !important;
