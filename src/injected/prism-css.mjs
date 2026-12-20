@@ -19,6 +19,12 @@ export function buildPrismCss(settings = {}, effectiveTheme = 'dark', palette, s
   const composerRail = 'html[data-ccp-enabled="1"][data-ccp-surface="codex"] [data-composer-rail]';
   const goalMetrics = 'span[class~="ms-1.5"].shrink-0.whitespace-nowrap.text-codex-description.tabular-nums';
   const composerRailItem = '[data-composer-rail-item="present"]';
+  const codexSidebar = 'html[data-ccp-enabled="1"][data-ccp-surface="codex"] [data-sidebar-navigation-root]';
+  const projectRow = '[data-app-action-sidebar-project-row]';
+  const threadRow = '[data-app-action-sidebar-thread-row]';
+  const projectCard = `${codexSidebar} [data-sidebar-project-kind][data-sidebar-project-container-id]:has(${projectRow})`;
+  const projectChats = `${projectCard} [data-app-action-sidebar-project-list-id]:has(${threadRow})`;
+  const currentSidebarItem = ':is([aria-current="page"], [data-app-action-sidebar-thread-selected="true"])';
   const replyColors = (palette?.mode ?? effectiveTheme) === 'light'
     ? ['#7B351A', '#176044', '#563488', '#6E4B0B', '#7F315E', '#15536C']
     : ['#FFC7AA', '#A7EBC6', '#DCC4FA', '#FFE3A4', '#F9B9D7', '#A9E5FA'];
@@ -978,6 +984,51 @@ html[data-ccp-enabled="1"][data-ccp-code-enh="1"] :is([class*="diff-added"], [da
 html[data-ccp-enabled="1"][data-ccp-code-enh="1"] :is([class*="diff-deleted"], [data-diff-line="deleted"], .diff-line-deletion) {
   background-color: var(--ccp-diff-del) !important;
   border-left: 2px solid #EA4335;
+}
+
+/* Group native Codex projects without wrapping or moving their rows. */
+${projectCard} {
+  --ccp-project-outline: color-mix(in oklab, var(--ccp-fg) 25%, transparent);
+  margin-block-end: 6px;
+  border-radius: 10px;
+  background-color: color-mix(in oklab, var(--ccp-bg) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ccp-project-outline);
+}
+
+${projectCard}:has(${projectRow}[aria-current="page"], ${threadRow}${currentSidebarItem}) {
+  --ccp-project-outline: color-mix(in oklab, var(--ccp-accent) 67%, transparent);
+}
+
+${projectCard} ${projectRow} {
+  background-image: linear-gradient(to bottom, color-mix(in oklab, var(--ccp-accent) 13%, transparent), transparent);
+}
+
+${codexSidebar} ${projectRow} span.truncate.select-none {
+  color: var(--ccp-fg);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+${projectChats} {
+  margin-inline: 10px 4px;
+  padding-inline-start: 4px;
+  border-inline-start: 1px solid var(--ccp-project-outline);
+}
+
+${codexSidebar} ${threadRow} [data-thread-title] {
+  color: var(--ccp-fg-secondary);
+  font-size: 13px;
+  font-weight: 450;
+}
+
+${codexSidebar} ${threadRow}${currentSidebarItem} [data-thread-title] {
+  color: var(--ccp-fg);
+  font-weight: 590;
+}
+
+@media (forced-colors: active) {
+  ${projectCard} { outline: 1px solid CanvasText; outline-offset: -1px; }
+  ${projectChats} { border-inline-start-color: GrayText; }
 }
 
 /* Compact Sidebar + Quick Filter */
