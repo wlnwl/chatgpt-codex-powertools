@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { discoverCdpEndpoints, findDevToolsPortFiles } from '../src/cdp.mjs';
 import { loadSettings, resolveSettingsPath } from '../src/config.mjs';
-import { createCdpDaemon, isProcessAlive, resolveDaemonLockPath } from '../src/daemon.mjs';
+import { createCdpDaemon, readActiveDaemonPid } from '../src/daemon.mjs';
 import { buildChromeExtension } from '../src/extension-builder.mjs';
 import {
   findCodexExecutable,
@@ -13,7 +13,6 @@ import {
   spawnCodexWithDebug,
   stopCodexProcessesGracefully,
 } from '../src/launcher.mjs';
-import { existsSync, readFileSync } from 'node:fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -38,14 +37,7 @@ async function cmdStatus() {
   const portFiles = findDevToolsPortFiles();
   const endpoints = await discoverCdpEndpoints({ preferredPorts: [9222, 19222, 19333] });
   const settings = loadSettings();
-  const lockPath = resolveDaemonLockPath();
-  let daemonPid = null;
-  if (existsSync(lockPath)) {
-    try {
-      const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
-      if (lock?.pid && isProcessAlive(lock.pid)) daemonPid = lock.pid;
-    } catch {}
-  }
+  const daemonPid = readActiveDaemonPid();
 
   console.log(JSON.stringify({
     codexExecutable: exe,
@@ -81,18 +73,7 @@ async function cmdInject() {
   daemon.stop();
 }
 
-async function cmdDaemon(args) {
-  const lockPath = resolveDaemonLockPath();
-  if (args.includes('--once-if-running') && existsSync(lockPath)) {
-    try {
-      const prev = JSON.parse(readFileSync(lockPath, 'utf8'));
-      if (prev?.pid && isProcessAlive(prev.pid)) {
-        console.log(`[ccp] daemon already active (pid=${prev.pid})`);
-        return;
-      }
-    } catch {}
-  }
-
+async function cmdDaemon() {
   const daemon = createCdpDaemon({ logger: console });
   const res = await daemon.start({ writeLock: true });
   if (res.alreadyRunning) {
@@ -163,7 +144,7 @@ async function main() {
   }
   if (cmd === 'status') return cmdStatus();
   if (cmd === 'inject') return cmdInject();
-  if (cmd === 'daemon') return cmdDaemon(rest);
+  if (cmd === 'daemon') return cmdDaemon();
   if (cmd === 'launch') return cmdLaunch(rest);
   if (cmd === 'shortcut') {
     const info = installWindowsLauncherShortcut({ projectRoot: PROJECT_ROOT });

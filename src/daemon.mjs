@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
@@ -24,6 +25,32 @@ export function isProcessAlive(pid) {
   } catch {
     return false;
   }
+}
+
+export function readActiveDaemonPid(lockPath = resolveDaemonLockPath()) {
+  let lock;
+  try {
+    lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  } catch {
+    return null;
+  }
+  if (!isProcessAlive(lock?.pid)) return null;
+  if (process.platform === 'win32' && Number.isFinite(lock.startedAt)) {
+    // Windows can reuse a PID after an unclean shutdown. A newer process
+    // could not have created the saved lock.
+    try {
+      const command = `$proc = Get-Process -Id ${lock.pid} -ErrorAction Stop; ([DateTimeOffset]$proc.StartTime).ToUnixTimeMilliseconds()`;
+      const output = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 3000,
+      }).trim();
+      if (/^\d+$/.test(output) && Number(output) > lock.startedAt) return null;
+    } catch {
+      // Keep the live-PID result when Windows cannot read its start time.
+    }
+  }
+  return lock.pid;
 }
 
 export function createCdpDaemon({
@@ -303,14 +330,8 @@ export function createCdpDaemon({
   async function start({ writeLock = true } = {}) {
     if (writeLock) {
       const lockPath = resolveDaemonLockPath(env);
-      if (existsSync(lockPath)) {
-        try {
-          const prev = JSON.parse(readFileSync(lockPath, 'utf8'));
-          if (prev?.pid && prev.pid !== process.pid && isProcessAlive(prev.pid)) {
-            return { alreadyRunning: true, pid: prev.pid };
-          }
-        } catch {}
-      }
+      const activePid = readActiveDaemonPid(lockPath);
+      if (activePid && activePid !== process.pid) return { alreadyRunning: true, pid: activePid };
       mkdirSync(dirname(lockPath), { recursive: true });
       writeFileSync(lockPath, JSON.stringify({ pid: process.pid, startedAt: Date.now() }), 'utf8');
     }
